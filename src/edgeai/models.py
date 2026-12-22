@@ -7,6 +7,8 @@ ARCHITECTURES = ("mobilenet_v3_small", "resnet18", "efficientnet_b0", "vgg16")
 
 
 def create_model(arch: str, num_classes: int):
+    if arch not in ARCHITECTURES:
+        raise ValueError(f"Unsupported architecture {arch!r}. Choose from {ARCHITECTURES}")
     import torch.nn as nn
     import torchvision.models as models
     if arch == "mobilenet_v3_small":

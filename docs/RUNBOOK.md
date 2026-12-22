@@ -1,68 +1,8 @@
-Metadata-Version: 2.4
-Name: edgeai-lab
-Version: 0.1.0
-Summary: Reproducible PyTorch/ONNX/INT8 accuracy, latency, and model-size research benchmarks
-License: MIT
-Requires-Python: <3.14,>=3.10
-Description-Content-Type: text/markdown
-License-File: LICENSE
-Requires-Dist: numpy<3,>=1.24
-Requires-Dist: Pillow<13,>=10
-Requires-Dist: psutil<8,>=5.9
-Provides-Extra: train
-Requires-Dist: torch<3,>=2.3; extra == "train"
-Requires-Dist: torchvision<1,>=0.18; extra == "train"
-Provides-Extra: onnx
-Requires-Dist: onnx<2,>=1.16; extra == "onnx"
-Requires-Dist: onnxruntime<2,>=1.18; extra == "onnx"
-Provides-Extra: visualize
-Requires-Dist: matplotlib<4,>=3.8; extra == "visualize"
-Requires-Dist: pandas<3,>=2; extra == "visualize"
-Requires-Dist: streamlit<2,>=1.35; extra == "visualize"
-Provides-Extra: dev
-Requires-Dist: pytest<10,>=8; extra == "dev"
-Provides-Extra: full
-Requires-Dist: torch<3,>=2.3; extra == "full"
-Requires-Dist: torchvision<1,>=0.18; extra == "full"
-Requires-Dist: onnx<2,>=1.16; extra == "full"
-Requires-Dist: onnxruntime<2,>=1.18; extra == "full"
-Requires-Dist: matplotlib<4,>=3.8; extra == "full"
-Requires-Dist: pandas<3,>=2; extra == "full"
-Requires-Dist: streamlit<2,>=1.35; extra == "full"
-Requires-Dist: pytest<10,>=8; extra == "full"
-Dynamic: license-file
+# EdgeAI-Lab runbook
 
-# EdgeAI-Lab
-
-**Reproducible Accuracy–Latency–Size Trade-offs for Vision Model Deployment**
-
-A research-engineering benchmark that compares **one trained image classifier** across:
-
-1. **PyTorch FP32 CPU** (baseline)
-2. **ONNX Runtime FP32 CPU** (exported graph)
-3. **ONNX Runtime static QDQ INT8 CPU** (post-training calibrated on training-only data)
-4. **PyTorch CUDA**, optional (reported separately; not equated with CPU benchmark)
-
-The same held-out validation images, image preprocessing, class-to-index mapping, and fixed batch sizes are used for all backends. Individual backends execute in fresh Python worker processes to limit measurement contamination. It reports measured **top-1 and top-5 accuracy, latency p50/p95, throughput, whole-process peak RSS, and model-file size**, with provenance and reproducibility metadata.
-
-> **Research status (Nov 2026):** Implemented research *framework*. Offline unit tests and a synthetic smoke test are engineering validation only. **No ONNX or INT8 inference performance, model accuracy, or speed-up is claimed until you run the real benchmark.** Full ONNX Runtime execution and end-to-end INT8 compatibility require testing on your hardware.
-
-## Why this project?
-
-A compressed model is not automatically faster or more accurate. Conversion can introduce numerical differences; INT8 speedups depend on operator coverage, CPU instructions, and calibration. The central question is whether the lower model size and potentially lower latency justify any accuracy loss on the **same** held-out evaluation images.
-
-## Choose your research path
-
-**A. Use an existing trained PyTorch vision model (preferred).** If you have a compatible `state_dict` saved from your own trained `mobilenet_v3_small`, `resnet18`, `efficientnet_b0`, or `vgg16` model, run `edgeai adopt`. The original architecture, class order and preprocessing must match. **Do not use `adopt` to pretend that Keras `.h5`, arbitrary TorchScript, or a different classifier is directly supported.** If you used another architecture, extend `src/edgeai/models.py` first.
-
-**B. Create a defensible baseline from scratch.** Download fastai's Imagenette-160, train MobileNetV3-small **from random initialization**, choose the checkpoint using a small training-only development split, then evaluate *once* on its separate `val/` split. This avoids falsely presenting an ImageNet-pretrained model tested on Imagenette as independent validation (the datasets can overlap).
-
-## 1. Setup on Windows 10/11
-
-Requirements: Python 3.12, git, internet for first installation / dataset. CUDA is optional. Install **CPU-only** ONNX Runtime for cross-framework comparisons; GPU benchmarking is optional and separate.
-
+## PowerShell setup
+From the repository root, choose either training or checkpoint import.
 ```powershell
-cd "D:\EdgeAI-Lab"
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install --upgrade pip
 .\.venv\Scripts\python.exe -m pip install -e ".[full]"
@@ -73,7 +13,7 @@ py -3.12 -m venv .venv
 
 If you already have a working CUDA PyTorch installation, use its matching torchvision build. Consult the [official PyTorch installer](https://pytorch.org/get-started/locally/); do not install incompatible torchvision wheels over an existing GPU setup.
 
-**The smoke test creates temporary random images and checks preprocessing / model forward pass. It is not accuracy research.**
+The smoke test uses temporary random images to exercise preprocessing and available inference paths. Measure accuracy on a labeled, held-out dataset.
 
 ## 2. Option B — Train a new benchmark model from scratch
 
@@ -89,14 +29,14 @@ Train MobileNetV3-small from scratch on its `train/` images (CUDA if available),
 .\.venv\Scripts\python.exe -m edgeai train --data-root data/imagenette2-160 --arch mobilenet_v3_small --epochs 8 --batch-size 32 --img-size 160 --seed 42 --checkpoint models/classifier.pth
 ```
 
-Check `models/training_history.json` and the training-only development accuracy. More training may be needed for satisfactory performance; **do not tune directly on external `val/` after benchmarking**. Report architecture, number of epochs and checkpoint provenance honestly.
+Select the checkpoint using training-only development accuracy in `models/training_history.json`. Reserve `val/` for external evaluation. Record the architecture, epoch and checkpoint hash.
 
-## 3. Option A — Adopt your existing trained model
+## 3. Option A — Adopt a trained model
 
 For an **existing compatible torchvision state_dict** (example: `resnet18` with `fresh` and `rotten` output labels in that exact order):
 
 ```powershell
-.\.venv\Scripts\python.exe -m edgeai adopt --source "D:\Models\my_resnet18.pth" --arch resnet18 --classes fresh rotten --input-size 224 --resize-size 256 --checkpoint models/classifier.pth
+.\.venv\Scripts\python.exe -m edgeai adopt --source "models\my_resnet18.pth" --arch resnet18 --classes fresh rotten --input-size 224 --resize-size 256 --checkpoint models/classifier.pth
 ```
 
 `models/metadata.json` then records class mappings, model architecture and preprocessing settings. Ensure that your **original training normalization and resize/crop match this repository's ImageNet mean/std inference recipe**. If not, edit the preprocessing module to reproduce your training pipeline; otherwise accuracy comparisons are not trustworthy.
@@ -137,7 +77,7 @@ Optional GPU **separate** benchmark:
 .\.venv\Scripts\python.exe -m edgeai benchmark --backends torch-cuda --batch-sizes 1 8 --max-eval 200
 ```
 
-Compare **CPU to CPU** for backend speedups; do not claim that CUDA throughput and CPU INT8 are equivalent device tests. GPU measurements synchronize the device. The sampled RSS value is **whole-process memory, not VRAM or model-only memory**.
+Compare **CPU to CPU** for backend speedups. CUDA throughput and CPU INT8 are equivalent device tests. GPU measurements synchronize the device. The sampled RSS value is **whole-process memory, not VRAM or model-only memory**.
 
 ## 7. Generate measured research report and dashboard
 
@@ -153,7 +93,7 @@ Expected actual outputs **after running the benchmark**:
 - `results/figures/cpu_latency.png` — actual CPU latency comparison
 - `reports/measured_results.md` — auto-generated research report with limitations
 
-The included `reports/research_report.pdf` is a **methodology-only draft**, not a claim of experimental performance.
+The [methods PDF](../reports/research_report.pdf) describes the protocol. See [measured results](../reports/measured_results.md) for the CPU run.
 
 ## Experiment checklist
 
@@ -196,10 +136,6 @@ EdgeAI-Lab/
 ```
 
 **Repository name:** `EdgeAI-Lab` | Suggested GitHub topic tags: `edge-ai`, `onnxruntime`, `quantization`, `computer-vision`, `benchmarking`, `pytorch`, `research-reproducibility`.
-
-## Research ethics and limitations
-
-No patient data, restricted training datasets, pretrained model weights or API secrets are included. Imagenette is a third-party dataset and must be downloaded separately under its applicable terms. The PyTorch model can be trained with random initialization or imported as an existing state_dict; no accuracy claim is made until the held-out evaluation runs. An isolated dataset benchmark is not evidence of safety or production robustness.
 
 ## Sources
 

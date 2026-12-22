@@ -1,18 +1,7 @@
-# Research integrity statement
+# Experiment provenance
 
-This repository is a benchmark framework. The included `smoke-test` creates
-random images and checks data-processing and model execution functionality.
-It is **not** training, a model evaluation, or a quantified performance result.
+The smoke test uses random images to check execution. Report measured classifier results separately, with the checkpoint hash, dataset split, class order, versions and CPU configuration. The [local run table](../reports/measured_results.md) describes the recorded cohort.
 
-No measured top-1 accuracy, latency, energy efficiency, RAM or compression
-improvement is published until a real checkpoint is evaluated. If CPU INT8 is
-unsupported on a system, report it as an unavailable experiment rather than
-interpolating numbers or comparing two different checkpoints.
+Calibrate quantization on the training split and freeze the model before evaluating held-out data. Record unsupported operators and runtime errors alongside successful runs. Preserve original authorship for adopted models and distinguish training from export, calibration and evaluation.
 
-`models/`, `data/`, and generated `results/` are excluded from Git commits.
-Publish only dataset source/provenance, non-sensitive aggregated results,
-configurations, and code. Verify rights and privacy before publishing examples.
-
-If adopting an earlier model from a team project, clearly state your own
-contributions and the original model authors' roles. A verified experiment is
-more useful to a graduate admissions committee than unsupported speedup claims.
+Keep restricted images and weights out of Git. Share only permitted aggregate outputs, source references and configuration files.

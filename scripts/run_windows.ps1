@@ -1,4 +1,4 @@
-# Run from an extracted D:\EdgeAI-Lab folder. Adjust Python/paths as needed.
+# Run from the repository root in PowerShell.
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot -Parent)
 $py = '.\.venv\Scripts\python.exe'

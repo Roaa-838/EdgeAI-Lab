@@ -11,7 +11,7 @@ from .utils import write_json
 
 
 def build_parser():
-    p=argparse.ArgumentParser(prog='edgeai',description='EdgeAI-Lab: honest CV deployment research')
+    p=argparse.ArgumentParser(prog='edgeai',description='EdgeAI-Lab: CPU inference and quantization benchmarks')
     sub=p.add_subparsers(dest='command',required=True)
     sub.add_parser('status',help='Check installed components and detected hardware')
     demo=sub.add_parser('smoke-test',help='Synthetic engineering smoke test (no research accuracy metrics)')

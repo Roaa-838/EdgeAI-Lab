@@ -63,6 +63,7 @@ def test_distinct_contents(tiny_data):
 
 
 def test_preprocessing_matches_torchvision(tiny_data):
+    pytest.importorskip("torchvision")
     from torchvision import transforms
     from torchvision.transforms import InterpolationMode
     with Image.open(tiny_data/'val'/'apple'/'00.png') as im:
